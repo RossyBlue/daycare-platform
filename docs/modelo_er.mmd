@@ -1,0 +1,104 @@
+erDiagram
+  audit_log {
+    integer id PK
+    datetime at
+    varchar username
+    varchar role
+    varchar action
+    varchar entity
+    varchar entity_id
+    varchar detail
+  }
+  educator {
+    integer id PK
+    varchar code
+    varchar name
+    varchar certification
+  }
+  fee_tier {
+    integer id PK
+    varchar code
+    numeric min_hours
+    numeric max_hours
+    numeric monthly_fee
+    date valid_from
+    date valid_to
+  }
+  guardian {
+    integer id PK
+    varchar name
+    varchar email
+  }
+  ratio_rule {
+    integer id PK
+    varchar band_code
+    integer min_months
+    integer max_months
+    integer ratio
+    integer max_group
+    integer rest_ratio
+    date valid_from
+    date valid_to
+  }
+  room {
+    integer id PK
+    varchar code
+    varchar band_code
+  }
+  child {
+    integer id PK
+    varchar code
+    varchar first_name
+    varchar last_name
+    date birth_date
+    integer guardian_id FK
+  }
+  shift {
+    integer id PK
+    integer educator_id FK
+    integer room_id FK
+    date day
+    time start_time
+    time end_time
+  }
+  attendance {
+    integer id PK
+    integer child_id FK
+    integer room_id FK
+    date day
+    time check_in
+    time check_out
+  }
+  enrollment {
+    integer id PK
+    integer child_id FK
+    integer room_id FK
+    numeric monthly_center_fee
+    date start_date
+    date end_date
+  }
+  invoice {
+    integer id PK
+    integer child_id FK
+    varchar period
+    numeric hours
+    varchar tier
+    numeric center_fee
+    numeric parent_fee
+    numeric state_contribution
+  }
+  payment {
+    integer id PK
+    integer invoice_id FK
+    numeric amount
+    date paid_on
+  }
+  guardian ||--o{ child : "guardian_id"
+  educator ||--o{ shift : "educator_id"
+  room ||--o{ shift : "room_id"
+  child ||--o{ attendance : "child_id"
+  room ||--o{ attendance : "room_id"
+  child ||--o{ enrollment : "child_id"
+  room ||--o{ enrollment : "room_id"
+  child ||--o{ invoice : "child_id"
+  invoice ||--o{ payment : "invoice_id"

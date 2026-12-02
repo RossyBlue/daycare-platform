@@ -1,0 +1,4 @@
+line-length = 120
+
+[lint]
+ignore = ["B008", "RUF015", "ISC004"]  # B008: patrón estándar de dependencias en FastAPI

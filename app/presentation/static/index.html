@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión de centros de educación inicial (prototipo)</title>
+<style>
+  :root { --navy:#1F3A5F; --bg:#F4F7FB; --line:#C9D3E0; --ok:#2E7D4F; --bad:#A52A3A; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; background:var(--bg); color:#1d2733; }
+  header { background:var(--navy); color:#fff; padding:12px 20px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  header h1 { font-size:17px; margin:0; }
+  header small { opacity:.8; }
+  main { max-width:1100px; margin:16px auto; padding:0 14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:14px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
+  label { font-size:12px; display:flex; flex-direction:column; gap:3px; color:#46576b; }
+  input, select { padding:7px; border:1px solid var(--line); border-radius:6px; font-size:14px; }
+  button { background:var(--navy); color:#fff; border:0; border-radius:6px; padding:8px 14px; font-size:14px; cursor:pointer; }
+  button.sec { background:#fff; color:var(--navy); border:1px solid var(--navy); }
+  button:disabled { opacity:.5; cursor:default; }
+  nav { display:flex; gap:6px; margin-bottom:12px; }
+  nav button { background:#fff; color:var(--navy); border:1px solid var(--line); }
+  nav button.on { background:var(--navy); color:#fff; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { border:1px solid var(--line); padding:5px 7px; text-align:left; }
+  th { background:#DCE6F1; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin:10px 0; }
+  .kpi { border:1px solid var(--line); border-radius:8px; padding:10px; background:#fff; }
+  .kpi b { display:block; font-size:22px; color:var(--navy); }
+  .kpi span { font-size:12px; color:#46576b; }
+  .msg { padding:8px 10px; border-radius:6px; margin-top:10px; font-size:13px; white-space:pre-wrap; }
+  .msg.ok { background:#D9EFE3; border:1px solid var(--ok); }
+  .msg.err { background:#F8DADD; border:1px solid var(--bad); }
+  .bad { color:var(--bad); font-weight:bold; }
+  .good { color:var(--ok); font-weight:bold; }
+  .hide { display:none; }
+  .note { font-size:12px; color:#46576b; margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Plataforma de gestión para centros de educación inicial</h1><small>Prototipo de la capa de presentación · Alberta</small></div>
+  <div class="row">
+    <label style="color:#dfe8f3">Usuario<input id="user" value="rosa" size="10"></label>
+    <label style="color:#dfe8f3">Rol
+      <select id="role"><option>director</option><option>educator</option><option>accounting</option><option>admin</option></select></label>
+  </div>
+</header>
+<main>
+  <nav>
+    <button id="t-att" class="on">Registrar asistencia</button>
+    <button id="t-dash">Tablero de resumen</button>
+    <a href="/docs" style="margin-left:auto;align-self:center;font-size:13px">Documentación de la API</a>
+  </nav>
+
+  <section id="p-att">
+    <div class="card">
+      <div class="row">
+        <label>Sala<select id="room"></select></label>
+        <label>Fecha<input type="date" id="day"></label>
+        <label>Entrada por defecto<input type="time" id="in0" value="08:00"></label>
+        <label>Salida por defecto<input type="time" id="out0" value="16:00"></label>
+        <button id="load">1. Cargar niños de la sala</button>
+      </div>
+      <div id="grp" class="hide" style="margin-top:12px">
+        <table><thead><tr><th>Asistió</th><th>Código</th><th>Niño/a</th><th>Entrada</th><th>Salida</th></tr></thead><tbody id="rows"></tbody></table>
+        <div class="row" style="margin-top:10px"><button id="save">2. Registrar asistencia del grupo</button></div>
+        <div class="note">Un solo paso para todo el grupo (RNF08). Si un registro es inválido o duplicado, no se guarda ninguno.</div>
+      </div>
+      <div id="att-msg"></div>
+    </div>
+  </section>
+
+  <section id="p-dash" class="hide">
+    <div class="card">
+      <div class="row">
+        <label>Mes<input type="month" id="period" value="2026-10"></label>
+        <label>Día para ratios<input type="date" id="dday" value="2026-10-06"></label>
+        <button id="refresh">Actualizar tablero</button>
+        <button id="bill" class="sec">Ejecutar cierre mensual</button>
+        <button id="dl-b" class="sec">Descargar CSV facturación</button>
+        <button id="dl-a" class="sec">Descargar CSV asistencia</button>
+      </div>
+      <div id="dash-msg"></div>
+      <div id="kpis" class="kpis"></div>
+      <h3 style="margin:14px 0 6px">Ratios educador/niño por sala (día seleccionado)</h3>
+      <table><thead><tr><th>Sala</th><th>Franjas evaluadas</th><th>Franjas con alerta</th><th>Mayor faltante de educadores</th><th>Estado</th></tr></thead><tbody id="ratios"></tbody></table>
+      <div class="note">Los montos de aporte estatal se calculan con el supuesto declarado en el informe (tarifa del centro − tarifa plana).</div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const hdr = () => ({ "X-User": $("user").value, "X-Role": $("role").value });
+const cad = (x) => "CAD " + Number(x).toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function msg(id, text, ok) { const d = $(id); d.innerHTML = ""; if (!text) return; const m = document.createElement("div"); m.className = "msg " + (ok ? "ok" : "err"); m.textContent = text; d.appendChild(m); }
+async function api(path, opt = {}) {
+  const r = await fetch(path, { ...opt, headers: { "Content-Type": "application/json", ...hdr(), ...(opt.headers || {}) } });
+  const type = r.headers.get("content-type") || "";
+  const body = type.includes("json") ? await r.json() : await r.blob();
+  if (!r.ok) throw new Error(r.status + ": " + (body.detail ? (typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail)) : JSON.stringify(body)));
+  return body;
+}
+function tab(which) {
+  $("p-att").classList.toggle("hide", which !== "att"); $("p-dash").classList.toggle("hide", which !== "dash");
+  $("t-att").classList.toggle("on", which === "att"); $("t-dash").classList.toggle("on", which === "dash");
+}
+$("t-att").onclick = () => tab("att"); $("t-dash").onclick = () => { tab("dash"); refresh(); };
+$("day").value = new Date().toISOString().slice(0, 10);
+let children = [];
+async function init() {
+  try {
+    children = await api("/children");
+    const rooms = [...new Set(children.map(c => c.room_code))].sort();
+    $("room").innerHTML = ""; rooms.forEach(r => { const o = document.createElement("option"); o.textContent = r; $("room").appendChild(o); });
+  } catch (e) { msg("att-msg", "No se pudo cargar la lista de salas. " + e.message, false); }
+}
+$("load").onclick = async () => {
+  msg("att-msg", ""); try { children = await api("/children"); } catch (e) { return msg("att-msg", e.message, false); }
+  const list = children.filter(c => c.room_code === $("room").value);
+  const tb = $("rows"); tb.innerHTML = "";
+  list.forEach(c => {
+    const tr = document.createElement("tr");
+    const cells = [document.createElement("input"), c.code, c.first_name + " " + c.last_name, document.createElement("input"), document.createElement("input")];
+    cells[0].type = "checkbox"; cells[0].checked = true; cells[3].type = "time"; cells[3].value = $("in0").value; cells[4].type = "time"; cells[4].value = $("out0").value;
+    cells.forEach(x => { const td = document.createElement("td"); typeof x === "string" ? td.textContent = x : td.appendChild(x); tr.appendChild(td); });
+    tr.dataset.code = c.code; tb.appendChild(tr);
+  });
+  $("grp").classList.remove("hide");
+  msg("att-msg", list.length + " niños en " + $("room").value + ". Ajuste horarios y desmarque a quienes no asistieron.", true);
+};
+$("save").onclick = async () => {
+  const recs = [...$("rows").children].filter(tr => tr.children[0].firstChild.checked).map(tr => ({
+    child_code: tr.dataset.code, room_code: $("room").value, day: $("day").value,
+    check_in: tr.children[3].firstChild.value, check_out: tr.children[4].firstChild.value }));
+  if (!recs.length) return msg("att-msg", "No hay niños marcados.", false);
+  try {
+    const out = await api("/attendance", { method: "POST", body: JSON.stringify({ records: recs }) });
+    const total = out.reduce((a, x) => a + Number(x.hours), 0);
+    msg("att-msg", "Asistencia registrada: " + out.length + " niños, " + total.toFixed(2).replace(".", ",") + " horas en total.", true);
+  } catch (e) { msg("att-msg", "No se guardó nada. " + e.message, false); }
+};
+async function refresh() {
+  msg("dash-msg", "");
+  try {
+    const d = await api("/dashboard?period=" + $("period").value + "&day=" + $("dday").value);
+    const k = $("kpis"); k.innerHTML = "";
+    const add = (v, l) => { const x = document.createElement("div"); x.className = "kpi"; const b = document.createElement("b"); b.textContent = v; const s = document.createElement("span"); s.textContent = l; x.append(b, s); k.appendChild(x); };
+    add(d.active_children, "niños con inscripción vigente");
+    add(d.attendance.records, "registros de asistencia del mes");
+    add(Number(d.attendance.hours).toLocaleString("es-CL"), "horas de asistencia");
+    if (d.billing.invoiced) {
+      add(d.billing.invoices, "facturas emitidas");
+      add(cad(d.billing.parent_total), "copago de las familias");
+      add(cad(d.billing.state_total), "aporte estatal (supuesto)");
+      add(Object.entries(d.billing.tiers).map(([t, n]) => (t === "None" ? "sin tarifa plana" : t) + ": " + n).join(" · "), "distribución por tramo");
+    } else add("Pendiente", "el mes aún no tiene cierre de facturación");
+    const tb = $("ratios"); tb.innerHTML = "";
+    d.ratios.forEach(r => {
+      const tr = document.createElement("tr");
+      [r.room_code, r.slots, r.violations, r.worst_shortage].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+      const st = document.createElement("td"); st.textContent = r.violations ? "Incumple" : "Cumple"; st.className = r.violations ? "bad" : "good"; tr.appendChild(st);
+      tb.appendChild(tr);
+    });
+  } catch (e) { msg("dash-msg", e.message, false); }
+}
+$("refresh").onclick = refresh;
+$("bill").onclick = async () => {
+  try { const r = await api("/billing/run", { method: "POST", body: JSON.stringify({ period: $("period").value }) });
+    msg("dash-msg", "Cierre realizado: " + r.invoices + " facturas.", true); refresh(); } catch (e) { msg("dash-msg", e.message, false); }
+};
+async function download(kind) {
+  try { const b = await api("/exports/" + kind + "?period=" + $("period").value + "&format=csv");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = kind + "_" + $("period").value + ".csv"; a.click();
+    msg("dash-msg", "Archivo " + kind + " exportado (validado por esquema).", true);
+  } catch (e) { msg("dash-msg", "Exportación bloqueada por la pre-auditoría o por permisos. " + e.message, false); }
+}
+$("dl-b").onclick = () => download("billing"); $("dl-a").onclick = () => download("attendance");
+init();
+</script>
+</body>
+</html>

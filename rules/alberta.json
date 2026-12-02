@@ -1,0 +1,35 @@
+{
+  "jurisdiction": "Alberta",
+  "version": "2026-11-10",
+  "valid_from": "2025-04-01",
+  "notes": "Valores de referencia para la prueba de concepto. En S2 migran a tablas maestras con vigencia (RF04/D5).",
+  "ratios": {
+    "source": "Early Learning and Child Care Act and Regulation (vigente desde 2021-02-01), Government of Alberta",
+    "mixed_age_min_months": 19,
+    "mixed_age_window": ["08:30", "16:30"],
+    "bands": [
+      {"code": "INFANT",   "label": "Infantes < 12 meses",       "min_months": 0,  "max_months": 12,   "ratio": 3,  "max_group": 6,  "rest_ratio": 6},
+      {"code": "TODDLER1", "label": "12 a < 19 meses",           "min_months": 12, "max_months": 19,   "ratio": 4,  "max_group": 8,  "rest_ratio": null},
+      {"code": "TODDLER2", "label": "19 meses a < 3 años",       "min_months": 19, "max_months": 36,   "ratio": 6,  "max_group": 12, "rest_ratio": 6},
+      {"code": "PRESCH3",  "label": "3 a < 4 años",              "min_months": 36, "max_months": 48,   "ratio": 8,  "max_group": 16, "rest_ratio": 12},
+      {"code": "PRESCH4",  "label": "4 años y más (daycare)",    "min_months": 48, "max_months": null, "ratio": 10, "max_group": 20, "rest_ratio": 12}
+    ]
+  },
+  "parent_fees": {
+    "source": "alberta.ca/childcare-fees; acuerdo Canadá-Alberta extendido hasta 2027-03-31",
+    "currency": "CAD",
+    "applies_to": "Niños hasta kindergarten en daycare o family day home con Affordability Grant",
+    "tiers": [
+      {"code": "FULL_TIME", "min_hours_month": 100, "max_hours_month": null, "monthly_fee": "326.25"},
+      {"code": "PART_TIME", "min_hours_month": 50,  "max_hours_month": 100,  "monthly_fee": "230.00"}
+    ],
+    "below_min_hours": "No aplica tarifa plana: se factura la tarifa del centro"
+  },
+  "pending_verification": [
+    "Ratio en periodo de descanso para 12 a < 19 meses (no confirmado en fuentes revisadas)",
+    "Monto mensual del Affordability Grant por categoría de edad (aporte estatal al centro) -> necesario para RF05",
+    "Si los centros con fines de lucro sin acuerdo de grant quedan fuera de la tarifa plana",
+    "Formato real de carga masiva del portal (supuesto declarado en la sección 1.4)",
+    "Aplicabilidad de PIPEDA vs. PIPA Alberta (Sprint S1)"
+  ]
+}

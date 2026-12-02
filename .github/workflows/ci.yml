@@ -1,0 +1,22 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_USER: daycare, POSTGRES_PASSWORD: daycare, POSTGRES_DB: daycare}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U daycare" --health-interval 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://daycare:daycare@localhost:5432/daycare
+      REQUIRE_POSTGRES: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: pytest -q --cov=app.domain --cov-fail-under=80 --junitxml=docs/evidencia/junit.xml

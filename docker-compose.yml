@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: daycare
+      POSTGRES_PASSWORD: daycare
+      POSTGRES_DB: daycare
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U daycare"]
+      interval: 5s
+      retries: 10
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://daycare:daycare@db:5432/daycare
+    # crea tablas, carga reglas y datos sintéticos (si la base está vacía) y arranca el servidor
+    command: sh -c "python scripts/init_db.py --demo && uvicorn app.api.main:app --host 0.0.0.0 --port 8000"
+    ports: ["8000:8000"]
+    volumes: [".:/srv"]
+    depends_on:
+      db: {condition: service_healthy}
+volumes:
+  pgdata:
